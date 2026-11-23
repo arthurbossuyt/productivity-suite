@@ -2,15 +2,17 @@
 // Local leak scan. Never runs in CI: the denylist lives only on the maintainer's machine.
 //
 //   scripts/leak-scan                           every commit (rev-list --all) + working tree
-//   scripts/leak-scan --revs <rev-list args>... only these commits + working tree (pre-push)
+//   scripts/leak-scan --revs <rev-list args>... only these commits (pre-push), no working tree
 //
-// Denylist: $LEAK_DENYLIST or ~/.productivity-suite/leak-denylist.txt, one needle per line,
-// '#' starts a comment. Matches are case-insensitive, in every blob, commit message (headers
-// skipped) and path of the scanned commits, and in every tracked or untracked-not-ignored file
-// of the working tree. A 32-hex id, dashed or not, matches both its dashed and undashed forms.
-// Name/handle needles (plain words: no '/', '~', '@', whitespace, not a hex id) are allowed in
-// the files matched by ALLOWED below. Every other needle (vault path, Notion ids) is blocked
-// everywhere.
+// Denylist: $LEAK_DENYLIST or ~/.productivity-suite/leak-denylist.txt, one needle per line.
+// A line starting with '#' is a comment; ' #' after a needle starts a trailing comment, so a
+// needle may contain '#' only when no whitespace precedes it. Matches are case-insensitive, in
+// every blob, commit message, author/committer/tagger header and path of the scanned commits,
+// and (without --revs) in every tracked or untracked-not-ignored file of the working tree.
+// A 32-hex id, dashed or not, matches both its dashed and undashed forms.
+// A needle written as `allow-in-docs: <needle>` (the name and handle) is allowed in the files
+// matched by ALLOWED below and in commit headers. Every other needle (vault path, email,
+// Notion ids) is blocked everywhere.
 //
 // Output: `<commit|WORKTREE>:<path>:<line>  needle #<n>`, n = line number in the denylist.
 // Commit messages show as COMMIT_MSG, path-name hits as line 0. Needle text inside a printed
@@ -41,14 +43,19 @@ if (!fs.existsSync(listFile)) die("no denylist file (see CLAUDE.md, Leak guard)"
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const needles = [];
 fs.readFileSync(listFile, "utf8").split("\n").forEach((raw, i) => {
-  const v = raw.replace(/#.*/, "").trim();
+  if (/^\s*#/.test(raw)) return;
+  let v = raw.replace(/\s+#.*$/, "").trim();
+  const allowInDocs = /^allow-in-docs:\s*/.test(v);
+  if (allowInDocs) v = v.replace(/^allow-in-docs:\s*/, "");
   if (!v) return;
   const hex = v.replace(/-/g, "");
   const isId = /^[0-9a-f]{32}$/i.test(hex);
   const src = isId ? hex.match(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/).slice(1).join("-?") : esc(v);
-  needles.push({ n: i + 1, re: new RegExp(src, "gi"), nameLike: !isId && !/[\/~@\s]/.test(v) });
+  needles.push({ n: i + 1, re: new RegExp(src, "gi"), nameLike: allowInDocs });
 });
 if (!needles.length) die("denylist is empty");
+
+process.on("uncaughtException", (e) => die(`unexpected error: ${e.message}`));
 
 const ALLOWED = [/^README\.md$/, /^LICENSE$/, /^\.claude-plugin\/marketplace\.json$/, /^plugins\/[^/]+\/\.claude-plugin\/plugin\.json$/, /^docs\/plans\/[^/]+\.md$/];
 const mask = (p) => needles.reduce((s, nd) => s.replace(nd.re, "***"), p);
@@ -71,7 +78,8 @@ function readObjects(shas) {
   const buf = git(["cat-file", "--batch"], shas.join("\n") + "\n");
   for (let pos = 0; pos < buf.length;) {
     const nl = buf.indexOf(10, pos);
-    const [sha, , size] = buf.slice(pos, nl).toString().split(" ");
+    const [sha, type, size] = buf.slice(pos, nl).toString().split(" ");
+    if (type === "missing" || !/^\d+$/.test(size || "")) die(`object ${sha} is missing (shallow or partial clone?)`);
     out.set(sha, buf.slice(nl + 1, nl + 1 + Number(size)));
     pos = nl + 1 + Number(size) + 1;
   }
@@ -83,8 +91,10 @@ const commitObjs = readObjects(commits);
 const blobs = new Map(); // "<blob>\t<path>" -> first commit seen
 for (const c of commits) {
   const raw = commitObjs.get(c).toString("utf8");
-  const body = raw.includes("\n\n") ? raw.slice(raw.indexOf("\n\n") + 2) : "";
-  scan(c.slice(0, 12), "COMMIT_MSG", body, false);
+  const split = raw.includes("\n\n") ? raw.indexOf("\n\n") : raw.length;
+  const headers = raw.slice(0, split).split("\n").filter((l) => /^(author|committer|tagger) /.test(l)).join("\n");
+  scan(c.slice(0, 12), "COMMIT_HDR", headers, true);
+  scan(c.slice(0, 12), "COMMIT_MSG", raw.slice(split + 2), false);
   for (const entry of String(git(["ls-tree", "-r", "-z", c])).split("\0").filter(Boolean)) {
     const [meta, p] = entry.split("\t");
     const [, type, sha] = meta.split(" ");
@@ -99,11 +109,14 @@ for (const [key, c] of blobs) {
   scan(c.slice(0, 12), p, blobObjs.get(sha).toString("utf8"), allowed(p));
 }
 
-for (const p of String(git(["ls-files", "-z", "--cached", "--others", "--exclude-standard"])).split("\0").filter(Boolean)) {
-  scan("WORKTREE", null, p, allowed(p));
-  let st;
-  try { st = fs.statSync(p); } catch { continue; } // deleted in the working tree
-  if (st.isFile()) scan("WORKTREE", p, fs.readFileSync(p, "utf8"), allowed(p));
+// The working tree only in a full scan: pre-push (--revs) checks what is pushed, nothing else.
+if (argv[0] !== "--revs") {
+  for (const p of String(git(["ls-files", "-z", "--cached", "--others", "--exclude-standard"])).split("\0").filter(Boolean)) {
+    scan("WORKTREE", null, p, allowed(p));
+    let st;
+    try { st = fs.statSync(p); } catch { continue; } // deleted in the working tree
+    if (st.isFile()) scan("WORKTREE", p, fs.readFileSync(p, "utf8"), allowed(p));
+  }
 }
 
 for (const h of [...hits].sort()) console.log(h);

@@ -116,7 +116,9 @@ for the durable write. Do not duplicate its work here. Then clear
 ## Calibration
 
 Every hook fire logs a metrics row to
-`~/.claude/context-manager/calibration.jsonl`.
+`~/.claude/context-manager/calibration.jsonl`. The log is capped by
+`calibration_max_bytes` in `config.json` (default 5 MB; past it the oldest half
+is dropped). Set it to `0` to turn calibration logging off.
 
 ```bash
 python3 <skill base directory>/scripts/context_health.py --calibrate

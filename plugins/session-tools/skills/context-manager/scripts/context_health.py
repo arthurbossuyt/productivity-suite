@@ -10,6 +10,9 @@ Three modes:
                 calibration row, and prints a nudge when health degrades.
   --report      Human/agent readable report for the current or given session.
   --calibrate   Aggregate the calibration log across sessions.
+  --uninstall   Remove a legacy context_health.py hook from
+                ~/.claude/settings.json. The plugin's hooks/hooks.json
+                provides the hook, so there is no --install.
 
 Everything here is deterministic instrumentation. The semantic judgement
 (what to keep, where the task boundary is) belongs to the model, not this file.
@@ -55,6 +58,9 @@ DEFAULT_CONFIG = {
     "switch_weight": 3.0,
     "calls_free": 40,
     "calls_weight": 0.5,
+    # Calibration log cap. Past this size the oldest half is dropped.
+    # 0 turns calibration logging off.
+    "calibration_max_bytes": 5_000_000,
 }
 
 ERROR_PATTERNS = re.compile(
@@ -396,13 +402,29 @@ def band_of(s: int, cfg: dict) -> str:
 # modes
 
 
-def log_calibration(session_id: str, m: dict, s: int, band: str, cwd: str) -> None:
+def trim_log(path: Path, max_bytes: int) -> None:
+    """Keep the newest half of the log once it passes max_bytes."""
+    if path.stat().st_size <= max_bytes:
+        return
+    data = path.read_bytes()
+    keep = data[-(max_bytes // 2):]
+    nl = keep.find(b"\n")
+    tmp = path.with_suffix(".jsonl.tmp")
+    tmp.write_bytes(keep[nl + 1:] if nl != -1 else b"")
+    os.replace(tmp, path)
+
+
+def log_calibration(session_id: str, m: dict, s: int, band: str, cwd: str,
+                    max_bytes: int) -> None:
+    if max_bytes <= 0:
+        return
     row = {"ts": int(time.time()), "session": session_id, "cwd": cwd,
            "score": s, "band": band, **m}
     try:
         ROOT.mkdir(parents=True, exist_ok=True)
         with CALIBRATION_LOG.open("a") as fh:
             fh.write(json.dumps(row) + "\n")
+        trim_log(CALIBRATION_LOG, max_bytes)
     except OSError:
         pass
 
@@ -424,7 +446,8 @@ def run_hook() -> int:
     m = metrics(st, cfg)
     s, reasons = score(m, cfg)
     band = band_of(s, cfg)
-    log_calibration(session_id, m, s, band, cwd)
+    log_calibration(session_id, m, s, band, cwd,
+                    int(cfg.get("calibration_max_bytes", 5_000_000)))
 
     prev = st.get("band", "healthy")
     rank = {"healthy": 0, "watch": 1, "checkpoint": 2}
@@ -577,12 +600,15 @@ def run_calibrate(min_rows: int) -> int:
     return 0
 
 
-def run_install(uninstall: bool) -> int:
+def run_uninstall() -> int:
+    """Remove a legacy settings.json hook; the plugin's hooks.json owns it now."""
     settings = HOME / ".claude" / "settings.json"
-    cfg = json.loads(settings.read_text()) if settings.exists() else {}
-    hooks = cfg.setdefault("hooks", {})
-    entries = hooks.setdefault("PostToolUse", [])
-    cmd = f"{sys.executable} {Path(__file__).resolve()} --hook"
+    if not settings.exists():
+        print(f"No {settings}; nothing to uninstall.")
+        return 0
+    cfg = json.loads(settings.read_text())
+    hooks = cfg.get("hooks", {})
+    entries = hooks.get("PostToolUse", [])
     marker = "context_health.py"
 
     kept = []
@@ -593,24 +619,20 @@ def run_install(uninstall: bool) -> int:
             kept.append(entry)
         elif not entry.get("hooks"):
             kept.append(entry)
+    if len(kept) == len(entries) and all(
+            marker not in h.get("command", "") for e in entries for h in e.get("hooks", [])):
+        print(f"No context_health.py hook in {settings}; nothing to uninstall.")
+        return 0
     entries[:] = kept
-
-    if not uninstall:
-        entries.append({
-            "matcher": "*",
-            "hooks": [{"type": "command", "command": cmd, "timeout": 10}],
-        })
     if not entries:
         hooks.pop("PostToolUse", None)
     if not hooks:
         cfg.pop("hooks", None)
 
     backup = settings.with_suffix(".json.cm-backup")
-    if settings.exists():
-        backup.write_text(settings.read_text())
+    backup.write_text(settings.read_text())
     settings.write_text(json.dumps(cfg, indent=2) + "\n")
-    print(("Uninstalled" if uninstall else "Installed") +
-          f" context-manager PostToolUse hook in {settings} (backup: {backup})")
+    print(f"Removed the context_health.py hook from {settings} (backup: {backup})")
     return 0
 
 
@@ -621,7 +643,6 @@ def main() -> int:
     g.add_argument("--report", action="store_true")
     g.add_argument("--calibrate", action="store_true")
     g.add_argument("--checkpoint-done", metavar="SESSION_ID")
-    g.add_argument("--install", action="store_true")
     g.add_argument("--uninstall", action="store_true")
     ap.add_argument("--transcript")
     ap.add_argument("--session")
@@ -637,7 +658,7 @@ def main() -> int:
         return run_calibrate(a.min_rows)
     if a.checkpoint_done:
         return run_checkpoint_done(a.checkpoint_done)
-    return run_install(uninstall=a.uninstall)
+    return run_uninstall()
 
 
 if __name__ == "__main__":
