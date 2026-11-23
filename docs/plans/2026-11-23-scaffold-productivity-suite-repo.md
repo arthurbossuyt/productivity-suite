@@ -32,7 +32,7 @@ Settled in exploration. Do not relitigate.
 ## Tasks
 Markers: ⬜ todo · 🔄 doing · ✅ done · ⛔ blocked
 
-### 1. Leak guard: denylist scanner and pre-push hook · ⬜ · [infra] · Opus 5.5 / high
+### 1. Leak guard: denylist scanner and pre-push hook · ✅ · [infra] · Opus 5.5 / high
 **Files:** `scripts/leak-scan`, `.githooks/pre-push`, `.gitignore`, `CLAUDE.md`, `~/.productivity-suite/leak-denylist.txt` (outside the repo)
 **Do:**
 - **Denylist file.** Create `~/.productivity-suite/leak-denylist.txt`, one needle per line, `#` for comments. Seed it with: `Arthur`, `Bossuyt`, `arthurbossuyt`, the vault path (from the "Knowledge Vault" section of `~/.claude/CLAUDE.md`), and every Notion ID (dashed and undashed) found by grepping `~/.claude/skills/*/SKILL.md` and `~/.claude/skills/quick-task-capture/projects.json`.
@@ -49,7 +49,7 @@ Markers: ⬜ todo · 🔄 doing · ✅ done · ⛔ blocked
 **Satisfies:** AC-06, AC-07
 **Why this model:** security tooling with endurance-coach gotchas in play, and its *Do* runs past 5 lines.
 
-### 2. Marketplace and focus plugin with pm-challenger · ⬜ · [infra] · Sonnet 5.5 / medium
+### 2. Marketplace and focus plugin with pm-challenger · 🔄 · [infra] · Sonnet 5.5 / medium
 **Files:** `.claude-plugin/marketplace.json`, `plugins/focus/.claude-plugin/plugin.json`, `plugins/focus/skills/pm-challenger/SKILL.md`
 **Do:**
 - Model `marketplace.json` on `~/endurance-coach/.claude-plugin/marketplace.json`: name `productivity-suite`, one plugin entry `focus` with `source: "./plugins/focus"`, MIT licence.
@@ -107,3 +107,4 @@ Run with the maintainer after the merge. These steps change `~/.claude`, outside
 ## Notes
 <!-- deviations recorded during execution -->
 - In this plan file, the maintainer's handle appears only in the repo slug and install lines. The leak-scan allowlist must cover `docs/plans/` for the handle as part of the repo URL, or the plan itself will block the push. Task 1 decides how: allowlist `docs/plans/*.md` for name/handle needles only. The vault path and Notion IDs stay blocked everywhere.
+- Task 1: leak-scan treats a needle as name/handle by shape (plain word, no `/ ~ @` or whitespace, not hex); only those are allowed in README, LICENSE, marketplace.json, plugin.json and docs/plans/*.md. `needle #<n>` is the denylist line number. `$LEAK_DENYLIST` overrides the denylist path. Script is 111 lines. The plan ticket Notion ID is not in any skill file, so not in the denylist.
