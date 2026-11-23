@@ -77,7 +77,7 @@ Markers: ⬜ todo · 🔄 doing · ✅ done · ⛔ blocked
 **Satisfies:** AC-01, AC-02 (pre-merge check), AC-04
 **Why this model:** hook wiring plus the PATH gotcha and an unverified Python path.
 
-### 4. README and LICENSE · 🔄 · [infra] · Sonnet 5.5 / low
+### 4. README and LICENSE · ✅ · [infra] · Sonnet 5.5 / low
 **Files:** `README.md`, `LICENSE`
 **Do:**
 - Write the README per Critical decisions. Install commands: `/plugin marketplace add arthurbossuyt/productivity-suite`, then `/plugin install focus@productivity-suite` and `/plugin install session-tools@productivity-suite`.
