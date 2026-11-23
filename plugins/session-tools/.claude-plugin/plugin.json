@@ -1,0 +1,7 @@
+{
+  "name": "session-tools",
+  "version": "0.1.0",
+  "description": "Keep long sessions healthy: a context health monitor plus checkpoints for clean, fresh-session handoffs.",
+  "author": { "name": "Arthur Bossuyt" },
+  "license": "MIT"
+}

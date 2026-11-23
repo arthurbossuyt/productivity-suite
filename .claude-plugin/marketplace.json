@@ -11,6 +11,15 @@
       "author": { "name": "Arthur Bossuyt" },
       "license": "MIT",
       "category": "productivity"
+    },
+    {
+      "name": "session-tools",
+      "source": "./plugins/session-tools",
+      "description": "Keep long sessions healthy: a context health monitor plus checkpoints for clean, fresh-session handoffs.",
+      "version": "0.1.0",
+      "author": { "name": "Arthur Bossuyt" },
+      "license": "MIT",
+      "category": "productivity"
     }
   ]
 }
