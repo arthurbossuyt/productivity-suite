@@ -1,0 +1,7 @@
+{
+  "name": "focus",
+  "version": "0.1.0",
+  "description": "Pressure-test product and feature ideas before anyone specs or builds them.",
+  "author": { "name": "Arthur Bossuyt" },
+  "license": "MIT"
+}

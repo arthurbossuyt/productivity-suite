@@ -1,0 +1,16 @@
+{
+  "name": "productivity-suite",
+  "owner": { "name": "Arthur Bossuyt" },
+  "metadata": { "description": "Plugins for focused product thinking and session hygiene in Claude Code", "version": "0.1.0" },
+  "plugins": [
+    {
+      "name": "focus",
+      "source": "./plugins/focus",
+      "description": "Pressure-test product and feature ideas before anyone specs or builds them.",
+      "version": "0.1.0",
+      "author": { "name": "Arthur Bossuyt" },
+      "license": "MIT",
+      "category": "productivity"
+    }
+  ]
+}
