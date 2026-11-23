@@ -1,0 +1,4 @@
+.DS_Store
+node_modules/
+# The leak denylist lives in ~/.productivity-suite/ and must never be committed.
+leak-denylist.txt
