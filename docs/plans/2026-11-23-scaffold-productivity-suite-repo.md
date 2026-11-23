@@ -61,7 +61,7 @@ Markers: ⬜ todo · 🔄 doing · ✅ done · ⛔ blocked
 **Satisfies:** AC-01, AC-05
 **Why this model:** follows an existing marketplace file. The only judgement call is two wording edits.
 
-### 3. session-tools plugin: context-manager and its hook · 🔄 · [infra] · Opus 5.5 / high
+### 3. session-tools plugin: context-manager and its hook · ✅ · [infra] · Opus 5.5 / high
 **Files:** `.claude-plugin/marketplace.json`, `plugins/session-tools/.claude-plugin/plugin.json`, `plugins/session-tools/skills/context-manager/` (`SKILL.md`, `scripts/context_health.py`, `references/checkpoint-template.md`), `plugins/session-tools/hooks/hooks.json`
 **Do:**
 - Add `session-tools` to the marketplace.
@@ -77,7 +77,7 @@ Markers: ⬜ todo · 🔄 doing · ✅ done · ⛔ blocked
 **Satisfies:** AC-01, AC-02 (pre-merge check), AC-04
 **Why this model:** hook wiring plus the PATH gotcha and an unverified Python path.
 
-### 4. README and LICENSE · ⬜ · [infra] · Sonnet 5.5 / low
+### 4. README and LICENSE · 🔄 · [infra] · Sonnet 5.5 / low
 **Files:** `README.md`, `LICENSE`
 **Do:**
 - Write the README per Critical decisions. Install commands: `/plugin marketplace add arthurbossuyt/productivity-suite`, then `/plugin install focus@productivity-suite` and `/plugin install session-tools@productivity-suite`.
@@ -109,3 +109,4 @@ Run with the maintainer after the merge. These steps change `~/.claude`, outside
 - In this plan file, the maintainer's handle appears only in the repo slug and install lines. The leak-scan allowlist must cover `docs/plans/` for the handle as part of the repo URL, or the plan itself will block the push. Task 1 decides how: allowlist `docs/plans/*.md` for name/handle needles only. The vault path and Notion IDs stay blocked everywhere.
 - Task 1: leak-scan treats a needle as name/handle by shape (plain word, no `/ ~ @` or whitespace, not hex); only those are allowed in README, LICENSE, marketplace.json, plugin.json and docs/plans/*.md. `needle #<n>` is the denylist line number. `$LEAK_DENYLIST` overrides the denylist path. Script is 111 lines. The plan ticket Notion ID is not in any skill file, so not in the denylist.
 - Task 2: `/explore` still appears unconditionally at SKILL.md:6 (description trigger) and :35 (reads an `## Exploration` section if present). Kept verbatim per the plan (only 109 and 153 were to change); both are descriptive, not handoffs. Lines 109 and 153 also dropped their `/create-plan` mention.
+- Task 3: bare `python3` resolves under `env -i PATH=/usr/bin:/bin` (/usr/bin/python3 3.9.6, script has `from __future__ import annotations`), so hooks.json uses bare python3. SKILL.md ~111-114: the vault-specific `handoff` instruction became "if the user has a skill for durable session notes (e.g. a `handoff` skill), invoke it". G-02: line 1 of the stream-json output is a `hook_started` event, so use `grep -m1 "\"subtype\":\"init\""` instead of `head -1` (also for the post-release check).
