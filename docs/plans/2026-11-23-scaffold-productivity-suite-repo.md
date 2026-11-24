@@ -103,6 +103,30 @@ Run with the maintainer after the merge. These steps change `~/.claude`, outside
 
 ## Review log
 <!-- /peer-review appends one table per round -->
+### Round 1 · 2026-11-24 · leads: self (/code-review), sonnet, haiku (fable unavailable: no usage credits)
+| # | Lead | Sev | Finding | Verdict | Why / commit |
+|---|---|---|---|---|---|
+| 1 | self | Important | Commit headers carry the personal email; leak-scan skipped headers | ✅ | 17564ba + history rewritten to noreply address |
+| 2 | self | Important | `context_health.py --install` adds a duplicate settings.json hook | ✅ | 17564ba (install removed, uninstall kept) |
+| 3 | self | Nit | Name/handle allowance inferred from needle shape | ✅ | 17564ba (`allow-in-docs:` marker) |
+| 4 | self | Nit | Pre-push blocked on untracked worktree files | ✅ | 17564ba (`--revs` skips worktree) |
+| 5 | self | Nit | `#` anywhere truncated a needle | ✅ | 17564ba |
+| 6 | self | Nit | Missing object crashed the scan as "hits" | ✅ | 17564ba (exit 2) |
+| 7 | self | Pre-existing | calibration.jsonl grows unbounded | ✅ | 17564ba (`calibration_max_bytes`) |
+| 8 | sonnet | Medium | pre-push fails open without a denylist | ❌ | Critical decision: skip message without denylist (public clones have none) |
+| 9 | sonnet | Low | Annotated tag messages/taggers not scanned | ✅ | 827e66b |
+| 10 | sonnet | Low | `" #"` inside a needle starts a trailing comment | ❌ | Documented trade-off (leak-scan header, CLAUDE.md); follows from round fix #5 |
+| 11 | sonnet | Low | pm-challenger description and inputs still assume /explore | ✅ | 827e66b |
+| 12 | sonnet | Low | `--uninstall` on invalid settings.json exits 0 silently | ✅ | 827e66b (stderr message, exit 1) |
+| 13 | sonnet | Low | Legacy and plugin hooks can both run during migration | ❌ | Post-release step 3 removes the legacy hook in the same edit |
+| 14 | haiku | Medium | Path split at first tab drops the rest of a filename | ✅ | 827e66b (also the blob-key split) |
+| 15 | haiku | Medium | Re-nudge every 25 calls contradicts "exactly one warning" | ❌ (README ✅) | AC-03 means one per fire, not two hooks; re-nudge is intended (`renudge_every`). README wording fixed in 827e66b |
+| 16 | haiku | Medium | pm-challenger names the maintainer's Notion/vault/metrics setup | ✅ | 827e66b |
+| 17 | haiku | Low | Conditional handoff names build-flow's /explore | ❌ | Intended example: build-flow is a planned plugin in this marketplace |
+| 18 | haiku | Low | Em-dashes in published skill text | ✅ | 827e66b (also hook warning strings) |
+| 19 | haiku | Low | UTF-8 offset drift on invalid bytes | ⏭ | Pre-existing; ticket https://app.notion.com/p/422609f4daef8114a630eff3da7c9e69 |
+| 20 | haiku | Low | `--checkpoint-done` doesn't quiet warnings while context stays high | ❌ | By design: the remedy is a fresh session, staying keeps warning |
+| 21 | haiku | Low | First-run parse can exceed the 10s hook timeout on huge transcripts | ⏭ | Pre-existing; same ticket as #19 |
 
 ## Notes
 <!-- deviations recorded during execution -->
