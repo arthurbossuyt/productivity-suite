@@ -468,7 +468,7 @@ def run_hook() -> int:
     why = "; ".join(reasons[:3]) or "accumulated session state"
     if band == "checkpoint":
         text = (
-            f"[context-manager] Session health {s}/100 — CHECKPOINT RECOMMENDED. "
+            f"[context-manager] Session health {s}/100: CHECKPOINT RECOMMENDED. "
             f"Main drivers: {why}. "
             "Invoke the context-manager skill now: write a checkpoint, then continue "
             "in a fresh session rehydrated from it. If you judge the session still "
@@ -476,7 +476,7 @@ def run_hook() -> int:
         )
     else:
         text = (
-            f"[context-manager] Session health {s}/100 — degrading. "
+            f"[context-manager] Session health {s}/100, degrading. "
             f"Main drivers: {why}. "
             "Consider a focused compaction, or delegating the next read-heavy step "
             "to a subagent instead of pulling it into this context."
@@ -487,7 +487,7 @@ def run_hook() -> int:
             "hookEventName": "PostToolUse",
             "additionalContext": text,
         },
-        "systemMessage": f"context-manager: health {s}/100 ({band}) — {why}",
+        "systemMessage": f"context-manager: health {s}/100 ({band}): {why}",
     }))
     return 0
 
@@ -606,7 +606,12 @@ def run_uninstall() -> int:
     if not settings.exists():
         print(f"No {settings}; nothing to uninstall.")
         return 0
-    cfg = json.loads(settings.read_text())
+    try:
+        cfg = json.loads(settings.read_text())
+    except (json.JSONDecodeError, OSError) as e:
+        print(f"could not read {settings}: {e}; remove the context_health.py "
+              "PostToolUse hook by hand", file=sys.stderr)
+        return 1
     hooks = cfg.get("hooks", {})
     entries = hooks.get("PostToolUse", [])
     marker = "context_health.py"

@@ -7,7 +7,9 @@
 // Denylist: $LEAK_DENYLIST or ~/.productivity-suite/leak-denylist.txt, one needle per line.
 // A line starting with '#' is a comment; ' #' after a needle starts a trailing comment, so a
 // needle may contain '#' only when no whitespace precedes it. Matches are case-insensitive, in
-// every blob, commit message, author/committer/tagger header and path of the scanned commits,
+// every blob, commit message, author/committer header and path of the scanned commits, and in
+// annotated tag objects (tagger line, message): every tag in a full scan, or each tag named as
+// a positional rev arg with --revs (rev-list peels tags, so they are read separately),
 // and (without --revs) in every tracked or untracked-not-ignored file of the working tree.
 // A 32-hex id, dashed or not, matches both its dashed and undashed forms.
 // A needle written as `allow-in-docs: <needle>` (the name and handle) is allowed in the files
@@ -15,7 +17,8 @@
 // Notion ids) is blocked everywhere.
 //
 // Output: `<commit|WORKTREE>:<path>:<line>  needle #<n>`, n = line number in the denylist.
-// Commit messages show as COMMIT_MSG, path-name hits as line 0. Needle text inside a printed
+// Commit messages show as COMMIT_MSG, path-name hits as line 0; tags show as
+// TAG_<shortsha>:TAG_MSG|TAG_HDR:<line>. Needle text inside a printed
 // path is masked as ***. The needle itself is never printed.
 // Exit: 0 clean, 1 hits, 2 setup error.
 "use strict";
@@ -96,15 +99,39 @@ for (const c of commits) {
   scan(c.slice(0, 12), "COMMIT_HDR", headers, true);
   scan(c.slice(0, 12), "COMMIT_MSG", raw.slice(split + 2), false);
   for (const entry of String(git(["ls-tree", "-r", "-z", c])).split("\0").filter(Boolean)) {
-    const [meta, p] = entry.split("\t");
+    const tab = entry.indexOf("\t");
+    const meta = entry.slice(0, tab), p = entry.slice(tab + 1);
     const [, type, sha] = meta.split(" ");
     if (type !== "blob") continue;
     if (!blobs.has(`${sha}\t${p}`)) blobs.set(`${sha}\t${p}`, c);
   }
 }
-const blobObjs = readObjects([...new Set([...blobs.keys()].map((k) => k.split("\t")[0]))]);
+// Annotated tag objects: tagger header (names allowed) and message.
+let tagShas = [];
+if (argv[0] === "--revs") {
+  for (const a of revs) {
+    if (a.startsWith("-")) continue;
+    const r = spawnSync("git", ["cat-file", "-t", a]);
+    if (r.status === 0 && String(r.stdout).trim() === "tag") tagShas.push(String(git(["rev-parse", a])).trim());
+  }
+} else {
+  for (const l of String(git(["for-each-ref", "refs/tags", "--format=%(objectname) %(objecttype)"])).split("\n")) {
+    const [sha, type] = l.split(" ");
+    if (type === "tag") tagShas.push(sha);
+  }
+}
+tagShas = [...new Set(tagShas)];
+const tagObjs = readObjects(tagShas);
+for (const t of tagShas) {
+  const raw = tagObjs.get(t).toString("utf8");
+  const split = raw.includes("\n\n") ? raw.indexOf("\n\n") : raw.length;
+  const headers = raw.slice(0, split).split("\n").filter((l) => /^tagger /.test(l)).join("\n");
+  scan(`TAG_${t.slice(0, 12)}`, "TAG_HDR", headers, true);
+  scan(`TAG_${t.slice(0, 12)}`, "TAG_MSG", raw.slice(split + 2), false);
+}
+const blobObjs = readObjects([...new Set([...blobs.keys()].map((k) => k.slice(0, k.indexOf("\t"))))]);
 for (const [key, c] of blobs) {
-  const [sha, p] = key.split("\t");
+  const sha = key.slice(0, key.indexOf("\t")), p = key.slice(key.indexOf("\t") + 1);
   scan(c.slice(0, 12), null, p, allowed(p));
   scan(c.slice(0, 12), p, blobObjs.get(sha).toString("utf8"), allowed(p));
 }

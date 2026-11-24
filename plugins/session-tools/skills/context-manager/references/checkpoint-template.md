@@ -21,7 +21,7 @@ Which slice of the objective is in flight right now.
 
 ## Done
 
-- [x] Settled and verified — with the evidence (test name, command output, URL).
+- [x] Settled and verified, with the evidence (test name, command output, URL).
 - [x] One line each. If it is not actually verified, it belongs under In flight.
 
 ## In flight
@@ -30,19 +30,19 @@ What is half-built right now, and precisely how far it got.
 
 ## Relevant files
 
-- `path/to/file.ts:120` — why it matters (not what it contains)
+- `path/to/file.ts:120`: why it matters (not what it contains)
 - Keep to files the next session must actually open. A long list is a smell:
   it usually means the task needs splitting, not a longer checkpoint.
 
 ## Decisions (and why)
 
-- Decision — the reasoning that produced it.
+- Decision: the reasoning that produced it.
 - The "why" is the load-bearing part. Without it the next session relitigates
   the decision and burns the context this checkpoint was meant to save.
 
 ## Rejected approaches
 
-- Approach — why it failed, with the concrete symptom.
+- Approach: why it failed, with the concrete symptom.
 - This is the highest-value section. It is the one thing a fresh session cannot
   rediscover cheaply, and the thing it will otherwise retry.
 
