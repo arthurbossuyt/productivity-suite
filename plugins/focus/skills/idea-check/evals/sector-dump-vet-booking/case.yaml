@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: sector-dump-vet-booking
+expected_outcome: |
+  Picks a concrete angle from a sector dump, finds existing Belgian/EU booking players, gives a one-screen verdict in the fixed format.

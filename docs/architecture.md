@@ -16,7 +16,7 @@ How the repo is laid out and the rules a change has to respect. Leak rules and g
 
 ## Plugins today
 
-- **focus** (`plugins/focus/`): skills for working on what matters. Ships `pm-challenger`. The 4-Hour Work Week skills (80/20 review, productive-vs-active check-in, business opportunity scoring) join it as each is built.
+- **focus** (`plugins/focus/`): skills for working on what matters. Ships `pm-challenger` and `idea-check` (quick business-idea triage; a deeper opportunity analysis may follow as its own skill). The 4-Hour Work Week skills (80/20 review, productive-vs-active check-in) join it as each is built.
 - **session-tools** (`plugins/session-tools/`): `context-manager` plus a PostToolUse hook (`hooks/hooks.json`) that runs `scripts/context_health.py --hook`. State, config and the calibration log live in `~/.claude/context-manager/`, outside the plugin, so they survive plugin updates. The log is capped by `calibration_max_bytes` in that `config.json`.
 - **build-flow** (planned): the ticket-to-release skill chain. It is added by its own port ticket, not as an empty placeholder.
 

@@ -12,7 +12,7 @@ A Claude Code plugin marketplace with focused productivity plugins.
 
 ## Plugins
 
-**focus** holds skills that keep you working on what matters. It starts with `pm-challenger`, which challenges a plan or idea before you build it. It will grow with skills based on the 4-Hour Work Week.
+**focus** holds skills that keep you working on what matters. It starts with `pm-challenger`, which challenges a plan or idea before you build it, and `idea-check`, a one-screen sceptical first read on a business idea or sector. It will grow with skills based on the 4-Hour Work Week.
 
 **session-tools** keeps long sessions healthy. It ships the `context-manager` skill and a PostToolUse hook that checks session health and warns when session health degrades and re-nudges while it stays in the checkpoint band. State is stored in `~/.claude/context-manager/`.
 
