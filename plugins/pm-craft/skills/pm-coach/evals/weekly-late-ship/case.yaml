@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: weekly-late-ship
+expected_outcome: |
+  Scorecard in the skill's shape, trust ledger counts the late ship and the late notice, rewrites the export answer date-first, picks exactly one focus competency, at most three priorities, and appends to the log.

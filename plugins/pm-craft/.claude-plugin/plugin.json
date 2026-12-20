@@ -1,0 +1,7 @@
+{
+  "name": "pm-craft",
+  "version": "0.1.0",
+  "description": "Get better at the craft of product management: a coach that grades your week against a top-1% PM standard, and a Working Backwards partner that keeps you problem-first.",
+  "author": { "name": "Arthur Bossuyt" },
+  "license": "MIT"
+}

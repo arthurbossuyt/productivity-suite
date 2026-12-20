@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: daily-rambling-answer
+expected_outcome: |
+  Grades it a miss or needs work, flags answer-not-first and no number, rewrites it answer-first with a number placeholder, one rule for tomorrow, under 150 words.
