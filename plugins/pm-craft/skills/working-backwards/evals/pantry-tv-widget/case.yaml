@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: pantry-tv-widget
+expected_outcome: |
+  Recognises the request starts from existing assets, does not write a press release around the widget, offers two or three candidate customer problems with what customers do today and the evidence that would confirm each, and asks which is real.

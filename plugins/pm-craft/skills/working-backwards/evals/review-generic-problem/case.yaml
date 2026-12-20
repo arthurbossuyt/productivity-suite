@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: review-generic-problem
+expected_outcome: |
+  Verdict first (working forwards or partly), flags the undefined customer, generic problem, feature list and missing launch date, scores the seven review questions, and rewrites the problem paragraph.

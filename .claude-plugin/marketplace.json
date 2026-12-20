@@ -20,6 +20,15 @@
       "author": { "name": "Arthur Bossuyt" },
       "license": "MIT",
       "category": "productivity"
+    },
+    {
+      "name": "pm-craft",
+      "source": "./plugins/pm-craft",
+      "description": "Get better at the craft of product management: a coach that grades your week against a top-1% PM standard, and a Working Backwards partner that keeps you problem-first.",
+      "version": "0.1.0",
+      "author": { "name": "Arthur Bossuyt" },
+      "license": "MIT",
+      "category": "productivity"
     }
   ]
 }
